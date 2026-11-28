@@ -516,26 +516,28 @@ html[data-theme="dark"] .custom-navbar__user-panel-logout:hover {
 }
 
 /* Image based plant identification */
-.plant-scanner { overflow: hidden; border: 1px solid var(--phyto-border); border-radius: 12px; background: var(--phyto-page); }
-.plant-scanner__intro { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.15rem; }
+.plant-scanner { overflow: hidden; border: 1px solid var(--phyto-border); border-radius: 14px; background: var(--phyto-surface); box-shadow: 0 5px 18px rgba(25, 52, 39, 0.06); }
+.plant-scanner__intro { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.2rem; background: linear-gradient(110deg, #edf4ee 0%, var(--phyto-surface) 80%); }
 .plant-scanner__title { margin: 0 0 .25rem; color: var(--phyto-ink); font-size: 1rem; font-weight: 700; }
 .plant-scanner__description { margin: 0; color: var(--phyto-ink-soft); font-size: .86rem; }
-.plant-scanner__toggle, .plant-scanner__action { border: 1px solid var(--phyto-green-900); border-radius: 7px; background: var(--phyto-green-900); color: #fff; font-weight: 600; }
-.plant-scanner__toggle:hover, .plant-scanner__action:hover { background: #24432b; color: #fff; }
+.plant-scanner__toggle, .plant-scanner__action { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: .55rem .95rem; border: 1px solid #245b45 !important; border-radius: 9px; background: #245b45 !important; color: #fff !important; font-weight: 650; box-shadow: 0 2px 5px rgba(23, 63, 50, .16); transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.plant-scanner__toggle:hover, .plant-scanner__action:hover { border-color: #193e2d !important; background: #193e2d !important; color: #fff !important; box-shadow: 0 4px 10px rgba(23, 63, 50, .2); transform: translateY(-1px); }
+.plant-scanner__toggle:focus-visible, .plant-scanner__action:focus-visible { outline: 3px solid rgba(71, 125, 99, .35); outline-offset: 2px; }
+.plant-scanner__toggle:disabled, .plant-scanner__action:disabled { opacity: .68; box-shadow: none; transform: none; }
 .plant-scanner__body { padding: 0 1.15rem 1.1rem; }
 .plant-scanner__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.plant-scanner__action--secondary { border-color: var(--phyto-border); background: transparent; color: var(--phyto-ink); }
-.plant-scanner__action--secondary:hover { background: var(--phyto-surface, #f3f6f1); color: var(--phyto-ink); }
+.plant-scanner__action--secondary { border-color: var(--phyto-border) !important; background: var(--phyto-surface) !important; color: var(--phyto-ink) !important; box-shadow: none; }
+.plant-scanner__action--secondary:hover { border-color: var(--phyto-green-700) !important; background: var(--phyto-green-100) !important; color: var(--phyto-ink) !important; box-shadow: none; }
 .plant-scanner__camera { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .75rem; margin-top: .85rem; }
 .plant-scanner__camera video { width: min(100%, 360px); max-height: 300px; border-radius: 8px; background: #111; object-fit: cover; }
 .plant-scanner__status, .plant-scanner__error { margin: .8rem 0 0; font-size: .88rem; }
 .plant-scanner__error { color: #a52a2a; }
 .plant-scanner__results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .55rem .9rem; margin-top: 1rem; }
 .plant-scanner__results h3 { grid-column: 1 / -1; margin: 0; color: var(--phyto-ink); font-size: .95rem; font-weight: 700; }
-.plant-scanner__prediction { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; color: var(--phyto-ink); font-size: .84rem; }
+.plant-scanner__prediction { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; padding: .65rem .75rem; border: 1px solid var(--phyto-border); border-radius: 9px; background: var(--phyto-surface); color: var(--phyto-ink); font-size: .84rem; }
 .plant-scanner__meter { grid-column: 1 / -1; height: 5px; overflow: hidden; border-radius: 5px; background: var(--phyto-border); }
 .plant-scanner__meter span { display: block; height: 100%; border-radius: inherit; background: var(--phyto-green-900); }
-html[data-theme="dark"] .plant-scanner__action--secondary { border-color: var(--phyto-border); color: var(--phyto-ink); }
+html[data-theme="dark"] .plant-scanner__intro { background: linear-gradient(110deg, #1c3025 0%, var(--phyto-surface) 80%); }
 @media (max-width: 575px) { .plant-scanner__intro { align-items: flex-start; flex-direction: column; } }
 .plant-list-add {
   min-height: 40px;
