@@ -145,7 +145,7 @@ export default function PlantScanner() {
                 {predictions.length > 0 && <div className="plant-scanner__results" aria-live="polite">
                     <h3>Resultados do modelo</h3>
                     {predictions.map(item => <div className="plant-scanner__prediction" key={item.className}>
-                        <span>{item.className}</span><strong>{(item.probability * 100).toFixed(1)}%</strong>
+                        <span>{item.className} <a href={`/plantlist?search=${encodeURIComponent(item.className)}`}>Ver no catálogo</a></span><strong>{(item.probability * 100).toFixed(1)}%</strong>
                         <div className="plant-scanner__meter"><span style={{ width: `${Math.max(0, Math.min(100, item.probability * 100))}%` }} /></div>
                     </div>)}
                 </div>}
