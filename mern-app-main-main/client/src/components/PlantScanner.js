@@ -65,7 +65,7 @@ export default function PlantScanner() {
         try {
             const model = await getModel()
             const result = await model.predict(image)
-            setPredictions(result.sort((a, b) => b.probability - a.probability))
+            setPredictions(result.sort((a, b) => b.probability - a.probability).slice(0, 4))
         } catch (err) {
             if (modelRef.current) setError("Não foi possível analisar a imagem. Verifique se ela é válida e tente novamente.")
         }
