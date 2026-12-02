@@ -26,6 +26,7 @@ export default function PlantScanner() {
     const [open, setOpen] = useState(false)
     const [loading, setLoading] = useState(false)
     const [cameraOn, setCameraOn] = useState(false)
+    const [openingCamera, setOpeningCamera] = useState(false)
     const [predictions, setPredictions] = useState([])
     const [error, setError] = useState("")
     const videoRef = useRef(null)
@@ -33,8 +34,30 @@ export default function PlantScanner() {
     const modelRef = useRef(null)
     const imageRef = useRef(null)
     const fileRef = useRef(null)
+    const cameraRequestRef = useRef(0)
 
-    useEffect(() => () => streamRef.current?.getTracks().forEach(track => track.stop()), [])
+    function stopCamera() {
+        cameraRequestRef.current += 1
+        const stream = streamRef.current
+        streamRef.current = null
+        stream?.getTracks().forEach(track => track.stop())
+        if (videoRef.current) {
+            videoRef.current.pause()
+            videoRef.current.srcObject = null
+        }
+        setOpeningCamera(false)
+        setCameraOn(false)
+    }
+
+    useEffect(() => () => {
+        cameraRequestRef.current += 1
+        streamRef.current?.getTracks().forEach(track => track.stop())
+        streamRef.current = null
+    }, [])
+
+    useEffect(() => {
+        if (!open) stopCamera()
+    }, [open])
 
     useEffect(() => {
         if (!cameraOn || !videoRef.current || !streamRef.current) return
@@ -72,23 +95,41 @@ export default function PlantScanner() {
     }
 
     async function toggleCamera() {
+        if (openingCamera) {
+            stopCamera()
+            return
+        }
         if (cameraOn) {
-            streamRef.current?.getTracks().forEach(track => track.stop())
-            streamRef.current = null
-            setCameraOn(false)
+            stopCamera()
             return
         }
         setError("")
+        if (!navigator.mediaDevices?.getUserMedia) {
+            setError("Este navegador não oferece acesso à câmera. Envie uma foto para continuar.")
+            return
+        }
+        const requestId = ++cameraRequestRef.current
+        setOpeningCamera(true)
         try {
-            await getModel()
             const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+            if (requestId !== cameraRequestRef.current) {
+                stream.getTracks().forEach(track => track.stop())
+                return
+            }
             streamRef.current = stream
             setCameraOn(true)
+            stream.getVideoTracks().forEach(track => {
+                track.addEventListener("ended", () => {
+                    if (streamRef.current === stream) stopCamera()
+                }, { once: true })
+            })
         } catch (err) {
+            if (requestId !== cameraRequestRef.current) return
             if (err.name === "NotAllowedError") setError("Permita o acesso à câmera para escanear a planta.")
             else if (err.name === "NotFoundError") setError("Nenhuma câmera foi encontrada neste dispositivo.")
-            else if (!modelRef.current) return
             else setError("Não foi possível abrir a câmera. Confira as permissões do navegador.")
+        } finally {
+            if (requestId === cameraRequestRef.current) setOpeningCamera(false)
         }
     }
 
@@ -131,8 +172,8 @@ export default function PlantScanner() {
             </div>
             {open && <div className="plant-scanner__body">
                 <div className="plant-scanner__actions">
-                    <button type="button" className="btn plant-scanner__action" onClick={toggleCamera} disabled={loading}>
-                        <i className={`fas ${cameraOn ? "fa-stop" : "fa-video"} me-2`} aria-hidden="true" />{cameraOn ? "Desligar câmera" : "Abrir câmera"}
+                    <button type="button" className="btn plant-scanner__action" onClick={toggleCamera} disabled={loading && !cameraOn && !openingCamera}>
+                        <i className={`fas ${cameraOn || openingCamera ? "fa-stop" : "fa-video"} me-2`} aria-hidden="true" />{cameraOn ? "Desligar câmera" : openingCamera ? "Cancelar abertura" : "Abrir câmera"}
                     </button>
                     <button type="button" className="btn plant-scanner__action plant-scanner__action--secondary" onClick={() => fileRef.current?.click()} disabled={loading}>
                         <i className="fas fa-image me-2" aria-hidden="true" />Enviar foto

@@ -286,6 +286,7 @@ const GBIF_CACHE_TTL_MS = 60 * 60 * 1000
 const GBIF_CACHE_MAXIMO = 200
 const GBIF_MAX_PAGINAS = 5
 const GBIF_LIMITE_PAGINA = 1000
+const gbifTaxonomiaCache = new Map()
 
 // Cache em memória: a mesma espécie costuma ser consultada várias vezes
 // enquanto o administrador revisa a ficha.
@@ -434,6 +435,45 @@ plantRoutes.route("/plant/sugerir-distribuicao").get(authenticateToken, authoriz
             motivo: "gbif-indisponivel",
             message: "Não foi possível consultar o GBIF agora. Tente novamente.",
         })
+    }
+}))
+
+plantRoutes.route("/plant/sugerir-taxonomia").get(authenticateToken, authorizeRoles("ADM"), asyncHandler(async function (req, res) {
+    const genero = String(req.query.genero || "").trim()
+    if (!genero) return res.status(400).json({ ok: false, message: "Informe o gênero botânico." })
+    if (genero.length > 100 || /\s/.test(genero)) {
+        return res.status(400).json({ ok: false, message: "Informe apenas um nome de gênero botânico." })
+    }
+
+    const chaveCache = genero.toLocaleLowerCase("pt-BR")
+    const emCache = gbifTaxonomiaCache.get(chaveCache)
+    if (emCache && emCache.expira > Date.now()) return res.status(200).json(emCache.valor)
+
+    try {
+        const taxon = await gbifGet(`/species/match?name=${encodeURIComponent(genero)}&rank=GENUS&kingdom=Plantae`)
+        const confianca = Number(taxon && taxon.confidence) || 0
+        if (!taxon || taxon.matchType === "NONE" || !taxon.usageKey || String(taxon.rank || "").toUpperCase() !== "GENUS" || confianca < GBIF_CONFIANCA_MINIMA) {
+            return res.status(422).json({ ok: false, message: `Não encontrei uma correspondência confiável para o gênero "${genero}".` })
+        }
+
+        const valor = {
+            ok: true,
+            Filo: taxon.phylum || "",
+            Classe: taxon.class || taxon.className || "",
+            Ordem: taxon.order || "",
+            Family: taxon.family || "",
+            Genero: taxon.genus || taxon.canonicalName || genero,
+            fonte: "GBIF — Backbone taxonômico",
+            correspondencia: confianca,
+        }
+        gbifTaxonomiaCache.set(chaveCache, { expira: Date.now() + GBIF_CACHE_TTL_MS, valor })
+        if (gbifTaxonomiaCache.size > GBIF_CACHE_MAXIMO) gbifTaxonomiaCache.delete(gbifTaxonomiaCache.keys().next().value)
+        return res.status(200).json(valor)
+    } catch (erro) {
+        if (erro.code === "ECONNABORTED" || erro.code === "ETIMEDOUT") {
+            return res.status(504).json({ ok: false, message: "O GBIF demorou para responder. Tente novamente em instantes." })
+        }
+        return res.status(502).json({ ok: false, message: "Não foi possível consultar a classificação taxonômica agora." })
     }
 }))
 

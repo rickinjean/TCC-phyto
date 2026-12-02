@@ -303,6 +303,8 @@ export default function PlantFormWizard({
     const [fonteDistribuicao, setFonteDistribuicao] = useState("gbif")
     const [sugestaoDistribuicao, setSugestaoDistribuicao] = useState(null)
     const [sugerindoDistribuicao, setSugerindoDistribuicao] = useState(false)
+    const [buscandoTaxonomia, setBuscandoTaxonomia] = useState(false)
+    const [erroTaxonomia, setErroTaxonomia] = useState("")
     const autoSaveTimer = useRef(null)
 
     const steps = withReview ? [...BASE_STEPS, REVIEW_STEP] : BASE_STEPS
@@ -314,6 +316,40 @@ export default function PlantFormWizard({
 
     function updateForm(value) {
         setForm(prev => ({ ...prev, ...value }))
+    }
+
+    async function buscarTaxonomiaPeloGenero() {
+        const genero = String(form.Genero || "").trim()
+        if (!genero) {
+            setErroTaxonomia("")
+            return
+        }
+
+        setBuscandoTaxonomia(true)
+        setErroTaxonomia("")
+        try {
+            const resposta = await authFetch(`${API_URL}/plant/sugerir-taxonomia?genero=${encodeURIComponent(genero)}`)
+            if (!resposta) {
+                setErroTaxonomia("Sessão expirada. Entre novamente para consultar a taxonomia.")
+                return
+            }
+            const dados = await resposta.json().catch(() => null)
+            if (!resposta.ok || !dados?.ok) {
+                setErroTaxonomia(dados?.message || "Não foi possível encontrar esse gênero.")
+                return
+            }
+
+            const campos = ["Filo", "Classe", "Ordem", "Family", "Genero"]
+            const preenchidos = Object.fromEntries(campos
+                .filter(campo => String(dados[campo] || "").trim())
+                .map(campo => [campo, dados[campo]]))
+            updateForm(preenchidos)
+            showToast("Classificação taxonômica preenchida pelo gênero.")
+        } catch {
+            setErroTaxonomia("Erro ao consultar o GBIF. Tente novamente.")
+        } finally {
+            setBuscandoTaxonomia(false)
+        }
     }
 
     // Consulta a fonte selecionada. O resultado fica em prévia até ser aplicado.
@@ -978,13 +1014,13 @@ export default function PlantFormWizard({
                     <div className="wizard-step-content">
                         <div className="wizard-step-header">
                             <h4>🧬 Classificação Taxonômica</h4>
-                            <p>Preenchido automaticamente pela identificação</p>
+                            <p>Busque os níveis taxonômicos acima do gênero informado.</p>
                         </div>
                         <FieldGroup
                             id="s2-taxonomia"
                             icon="🧬"
                             title="Classificação Taxonômica"
-                            hint="Preenchido automaticamente pela identificação"
+                            hint="Informe o gênero e busque família, ordem, classe e filo."
                             filled={conjuntoPreenchido(["Filo", "Classe", "Ordem", "Family", "Genero", "Especie"], form)}
                             total={6}
                         >
@@ -1006,7 +1042,11 @@ export default function PlantFormWizard({
                             </div>
                             <div className="col-md-4 mb-3">
                                 <FieldLabel>Gênero</FieldLabel>
-                                <input type="text" className="form-control" value={form.Genero} onChange={e => updateForm({ Genero: e.target.value })} placeholder="Digite e saia do campo" />
+                                <input type="text" className="form-control" value={form.Genero} onChange={e => { setErroTaxonomia(""); updateForm({ Genero: e.target.value }) }} onBlur={buscarTaxonomiaPeloGenero} placeholder="Ex.: Quercus" />
+                                <button type="button" className="btn btn-sm btn-outline-success mt-2" onMouseDown={e => e.preventDefault()} onClick={buscarTaxonomiaPeloGenero} disabled={buscandoTaxonomia || !form.Genero.trim()}>
+                                    {buscandoTaxonomia ? "Buscando classificação..." : "Buscar classificação pelo gênero"}
+                                </button>
+                                {erroTaxonomia && <small className="d-block text-danger mt-1" role="alert">{erroTaxonomia}</small>}
                             </div>
                             <div className="col-md-4 mb-3">
                                 <FieldLabel>Espécie</FieldLabel>
